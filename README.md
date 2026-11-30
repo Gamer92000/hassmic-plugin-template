@@ -442,7 +442,8 @@ holds it so.
 
 The [plugin index](https://github.com/Gamer92000/hassmic-plugins) is the one list Echos read: "Browse plugins" on
 the settings page, installs and updates fetched by the Echo itself. A plugin is entered by a pull request there that
-adds `plugins/<id>.json`: name, description, author, your public key, tier, source, and per version what pins it.
+adds `plugins/<id>.json`: name, description, author, your public key, tier, source, and per version what pins it,
+and your plugin's row in the index README's Plugins table (its check fails without it).
 The index adds its own signature to the package it lists (`listing.sig`, which says "listed" and the tier): that
 copy is what Echos install.
 
