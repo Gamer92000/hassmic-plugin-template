@@ -128,6 +128,9 @@ pub const CAP_NET_SERVER: u8 = 5;
 pub const CAP_NET_LAN: u8 = 6;
 pub const CAP_NET_INTERNET: u8 = 7;
 pub const CAP_BUTTON: u8 = 18;
+pub const CAP_NET_LISTEN: u8 = 19;
+pub const CAP_NET_ANNOUNCE: u8 = 20;
+pub const CAP_NET_PTP: u8 = 21;
 
 // an enum's values as this client speaks them, every scope at version 1 (PROTOCOL.md "Values, constants and keys"):
 // a field that holds one of these enums holds one of these values, else the packet is malformed (a reader's None),
@@ -146,8 +149,8 @@ pub fn button_how_ok(v: u8) -> bool { (BUTTON_PRESS..=BUTTON_HOLD).contains(&v) 
 pub fn music_state_packet(info: &Info, later: &[(u16, u16, u16)], state: u8, title: &str, artist: &str) -> Result<Vec<u8>, ()> {
     write_music_state(0, fit(state as u16, info.scope("audio.music"), later) as u8, title, artist).ok_or(())
 }
-/// a capability's number (CONNECT's kind): one of the protocol's, storage (0) to button (18)
-pub fn cap_ok(v: u8) -> bool { v <= CAP_BUTTON }
+/// a capability's number (CONNECT's kind): one of the protocol's, storage (0) to net.ptp (21)
+pub fn cap_ok(v: u8) -> bool { v <= CAP_NET_PTP }
 
 // The value a peer that speaks an earlier version gets in place of one a later version of its scope brought
 // (PROTOCOL.md "Values, constants and keys": the reference names it beside each such value, "from <scope> N; to a peer
@@ -1028,7 +1031,7 @@ mod tests {
             // a value its enum does not have (PROTOCOL.md "Test vectors": enum:<path>): this client's writer refuses one
             if how == "enum" {
                 let made = match (r.name.as_str(), field) {
-                    ("CONNECT", "kind") => write_connect(1, CAP_BUTTON + 1, 0, "", 0),
+                    ("CONNECT", "kind") => write_connect(1, CAP_NET_PTP + 1, 0, "", 0),
                     ("ERR", "code") => write_err(1, 0).or(write_err(1, ERR_UNSET + 1)),
                     ("MUSIC_STATE", "state") => write_music_state(1, 0, "", "").or(write_music_state(1, MUSIC_STOPPED + 1, "", "")),
                     _ => panic!("{} {}: no writer's rule for it here", r.name, r.what),
@@ -1117,7 +1120,7 @@ mod tests {
         // an enum's value this client does not speak: the packet malformed, never written
         assert_eq!(read_music_cmd(&[MCMD_STOP, 1]), Some((MCMD_STOP, 1)));
         assert!(read_music_cmd(&[MCMD_PREVIOUS + 1, 1]).is_none() && read_music_cmd(&[MCMD_STOP, 5]).is_none() && read_button(&[BUTTON_ACTION, 3]).is_none() && read_err(&[9, 0]).is_none());
-        assert!(write_music_state(1, 4, "", "").is_none() && write_err(1, 0).is_none() && write_connect(1, 19, 0, "", 0).is_none() && write_connect(1, CAP_NET_LAN, 0, "1.2.3.4", 80).is_some());
+        assert!(write_music_state(1, 4, "", "").is_none() && write_err(1, 0).is_none() && write_connect(1, CAP_NET_PTP + 1, 0, "", 0).is_none() && write_connect(1, CAP_NET_LAN, 0, "1.2.3.4", 80).is_some());
         assert!(!info.speaks(9999), "a type this client does not read");
         let mut long = vec![0, 0, 0, 65, 0];
         long.extend(std::iter::repeat([0u8, 0]).take(65).flatten());
